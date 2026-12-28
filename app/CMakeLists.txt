@@ -22,7 +22,7 @@ add_subdirectory(bejzak_engine)
 
 set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -u ANativeActivity_onCreate")
 
-add_library(${PROJECT_NAME} SHARED main.cpp)
+add_library(${PROJECT_NAME} SHARED main.cpp permission_request.h permission_request.cpp)
 
 set(SHADER_COMPILE_SCRIPT
         "${PROJECT_SOURCE_DIR}/compile_shaders.sh")
