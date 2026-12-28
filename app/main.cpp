@@ -4,12 +4,12 @@
 #include <spdlog/spdlog.h>
 #include <jni.h>
 
-#include "openxr_wrapper/presentation/presentation.h"
-#include "openxr_wrapper/platform/android_platform.h"
-#include "openxr_wrapper/graphics_plugin/graphics_plugin_factory.h"
-#include "openxr_wrapper/session/session.h"
-#include "openxr_wrapper/platform/events_manager.h"
-#include "openxr_wrapper/input_manager/input_manager.h"
+#include "xr/openxr/wrapper/presentation/presentation.h"
+#include "xr/openxr/wrapper/platform/android_platform.h"
+#include "xr/openxr/wrapper/graphics_plugin/graphics_plugin_factory.h"
+#include "xr/openxr/wrapper/session/session.h"
+#include "xr/openxr/wrapper/platform/events_manager.h"
+#include "xr/openxr/wrapper/input_manager/input_manager.h"
 #include "platform/file_loader/android_file_loader.h"
 #include "common/model_loader/tiny_gltf_loader/tiny_gltf_loader.h"
 #include "platform/window/window_android.h"
@@ -94,21 +94,21 @@ void android_main(struct android_app *app) {
     platform::AndroidFileLoader fileLoader(app->activity->assetManager);
     platform::System system(fileLoader);
 
-    xrw::AndroidPlatform platform(app);
-    xrw::Core core = xrw::Core::create(platform);
-    auto graphicsPlugin = xrw::createGraphicsPlugin(core.getXrInstance(), core.getXrSystemId());
-    xrw::Session session = xrw::Session::create(core.getXrInstance(), core.getXrSystemId(), graphicsPlugin->getBinding());
+    xr::openxr::AndroidPlatform platform(app);
+    xr::openxr::Core core = xr::openxr::Core::create(platform);
+    auto graphicsPlugin = xr::openxr::createGraphicsPlugin(core.getXrInstance(), core.getXrSystemId());
+    xr::openxr::Session session = xr::openxr::Session::create(core.getXrInstance(), core.getXrSystemId(), graphicsPlugin->getBinding());
 
     platform::EventsManagerAndroid eventsManager(*app);
-    xrw::EventsManager sessionEventManager(core, session, eventsManager);
+    xr::openxr::EventsManager sessionEventManager(core, session, eventsManager);
     eventsManager.setTimeoutPredicate([&]{
       return !sessionEventManager.isSessionRunning() && !appState.resumed && !window.shouldClose();
     });
 
-    std::unique_ptr<xrw::Presentation> presentation = xrw::Presentation::create(system, core, session, sessionEventManager, *graphicsPlugin);
+    std::unique_ptr<xr::openxr::Presentation> presentation = xr::openxr::Presentation::create(system, core, session, sessionEventManager, *graphicsPlugin);
 
     engine::InputManager inputManager;
-    xrw::InputManager inputManagerXr(core, sessionEventManager);
+    xr::openxr::InputManager inputManagerXr(core, sessionEventManager);
     inputManager.setXrInputManager(inputManagerXr);
     std::unique_ptr<common::GraphicsContext> graphicsContext = graphicsPlugin->createGraphicsContext(system, presentation->getPresentationGraphicsCommunicationLayer());
     engine::FrameComposerXr frameComposer(*presentation);
