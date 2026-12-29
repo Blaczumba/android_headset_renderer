@@ -70,11 +70,12 @@ android {
             jniLibs.srcDir("libs/release")
         }
     }
+}
 
-    packaging {
-        jniLibs {
-            keepDebugSymbols.add("**.so")
-        }
+androidComponents {
+    // Release libraries are stripped when packaged. The unstripped ones stay in build/intermediates/cxx.
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.packaging.jniLibs.keepDebugSymbols.add("**.so")
     }
 }
 

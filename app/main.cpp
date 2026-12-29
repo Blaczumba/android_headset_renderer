@@ -5,11 +5,11 @@
 #include <jni.h>
 
 #include "xr/openxr/wrapper/presentation/presentation.h"
-#include "xr/openxr/wrapper/platform/android_platform.h"
-#include "xr/openxr/wrapper/graphics_plugin/graphics_plugin_factory.h"
+#include "xr/openxr/platform/android_platform.h"
+#include "xr/openxr/graphics_context/graphics_api_vulkan.h"
 #include "xr/openxr/wrapper/session/session.h"
-#include "xr/openxr/wrapper/platform/events_manager.h"
-#include "xr/openxr/wrapper/input_manager/input_manager.h"
+#include "xr/openxr/platform/events_manager.h"
+#include "xr/openxr/input_manager/input_manager.h"
 #include "platform/file_loader/android_file_loader.h"
 #include "common/model_loader/tiny_gltf_loader/tiny_gltf_loader.h"
 #include "platform/window/window_android.h"
@@ -95,9 +95,10 @@ void android_main(struct android_app *app) {
     platform::System system(fileLoader);
 
     xr::openxr::AndroidPlatform platform(app);
-    xr::openxr::Core core = xr::openxr::Core::create(platform);
-    auto graphicsPlugin = xr::openxr::createGraphicsPlugin(core.getXrInstance(), core.getXrSystemId());
-    xr::openxr::Session session = xr::openxr::Session::create(core.getXrInstance(), core.getXrSystemId(), graphicsPlugin->getBinding());
+    xr::openxr::GraphicsApiVulkan graphicsApi;
+    xr::openxr::Core core = xr::openxr::Core::create(platform, graphicsApi);
+    std::unique_ptr<xr::openxr::GraphicsContext> graphicsContext = graphicsApi.createContext(core.getXrInstance(), core.getXrSystemId());
+    xr::openxr::Session session = xr::openxr::Session::create(core.getXrInstance(), core.getXrSystemId(), graphicsContext->getBinding());
 
     platform::EventsManagerAndroid eventsManager(*app);
     xr::openxr::EventsManager sessionEventManager(core, session, eventsManager);
@@ -105,14 +106,14 @@ void android_main(struct android_app *app) {
       return !sessionEventManager.isSessionRunning() && !appState.resumed && !window.shouldClose();
     });
 
-    std::unique_ptr<xr::openxr::Presentation> presentation = xr::openxr::Presentation::create(system, core, session, sessionEventManager, *graphicsPlugin);
+    std::unique_ptr<xr::openxr::Presentation> presentation = xr::openxr::Presentation::create(system, core, session, sessionEventManager, *graphicsContext);
 
     engine::InputManager inputManager;
     xr::openxr::InputManager inputManagerXr(core, sessionEventManager);
     inputManager.setXrInputManager(inputManagerXr);
-    std::unique_ptr<graphics::GraphicsContext> graphicsContext = graphicsPlugin->createGraphicsContext(system, presentation->getPresentationGraphicsCommunicationLayer());
+    std::unique_ptr<graphics::RenderingContext> renderingContext = graphicsContext->createRenderingContext(system, presentation->getPresentationGraphicsCommunicationLayer());
     engine::FrameComposerXr frameComposer(*presentation);
-    engine::Simulation simulation(window, sessionEventManager, graphicsPlugin->createGraphicsContext(system, presentation->getPresentationGraphicsCommunicationLayer()), *presentation, frameComposer, inputManager);
+    engine::Simulation simulation(window, sessionEventManager, *renderingContext, *presentation, frameComposer, inputManager);
     simulation.run();
   } catch (const std::exception &ex) {
     spdlog::error(ex.what());
