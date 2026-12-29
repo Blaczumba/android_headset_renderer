@@ -75,7 +75,11 @@ void android_main(struct android_app *app) {
   try {
     auto android_logger =
         spdlog::android_logger_mt("android", "spdlog-android");
+#ifdef NDEBUG
     android_logger->set_level(spdlog::level::info);
+#else
+    android_logger->set_level(spdlog::level::trace);
+#endif
     spdlog::set_default_logger(android_logger);
 
     if(!isEyeTrackingPermitted(app->activity)) {
