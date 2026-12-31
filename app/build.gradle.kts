@@ -2,6 +2,18 @@ plugins {
     id("com.android.application")
 }
 
+val engineAssetsDir = layout.buildDirectory.dir("generated/engine_assets")
+
+// Configuration files which the engine reads at runtime.
+val copyEngineAssets by tasks.registering(Copy::class) {
+    from("bejzak_engine/xr/openxr/input_manager/interaction_profiles.yaml")
+    into(engineAssetsDir.map { it.dir("openxr") })
+}
+
+tasks.named("preBuild") {
+    dependsOn(copyEngineAssets)
+}
+
 android {
     // Upgraded from 32 to 33 to expose Vulkan 1.3 native symbols in libvulkan.so
     compileSdk = 33
@@ -58,7 +70,7 @@ android {
     sourceSets {
         getByName("main") {
             manifest.srcFile("AndroidManifest.xml")
-            assets.srcDirs("assets")
+            assets.srcDirs("assets", engineAssetsDir)
         }
         getByName("debug") {
             jniLibs {

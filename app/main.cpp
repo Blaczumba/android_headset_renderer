@@ -113,7 +113,7 @@ void android_main(struct android_app *app) {
     std::unique_ptr<xr::openxr::Presentation> presentation = xr::openxr::Presentation::create(system, core, session, sessionEventManager, *graphicsContext);
 
     engine::InputManager inputManager;
-    xr::openxr::InputManager inputManagerXr(core, sessionEventManager);
+    xr::openxr::InputManager inputManagerXr(core, sessionEventManager, fileLoader);
     inputManager.setXrInputManager(inputManagerXr);
     std::unique_ptr<graphics::RenderingContext> renderingContext = graphicsContext->createRenderingContext(system, presentation->getPresentationGraphicsCommunicationLayer());
     engine::FrameComposerXr frameComposer(*presentation);
