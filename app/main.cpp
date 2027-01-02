@@ -114,6 +114,16 @@ void android_main(struct android_app *app) {
 
     engine::InputManager inputManager;
     xr::openxr::InputManager inputManagerXr(core, sessionEventManager, fileLoader);
+    auto actionSet = inputManagerXr.createActionSet("actionset", "actionset");
+    // Click with either hand, on both controllers
+    using enum xr::SubactionPath;
+    xr::Action<bool> click = inputManagerXr.createAction<bool>(actionSet, "click", "Click", {
+        {"simple_controller",       {{"select_click",  HAND_LEFT}, {"select_click",  HAND_RIGHT}}},
+        {"oculus_touch_controller", {{"trigger_value", HAND_LEFT}, {"trigger_value", HAND_RIGHT}}}});
+
+    // Eye gaze: no hand
+    xr::Action<xr::Pose> gaze = inputManagerXr.createAction<xr::Pose>(actionSet, "gaze", "Eye gaze", {
+        {"eye_gaze_interaction", {{"gaze_pose"}}}});
     inputManager.setXrInputManager(inputManagerXr);
     std::unique_ptr<graphics::RenderingContext> renderingContext = graphicsContext->createRenderingContext(system, presentation->getPresentationGraphicsCommunicationLayer());
     engine::FrameComposerXr frameComposer(*presentation);
