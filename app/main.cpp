@@ -4,12 +4,13 @@
 #include <spdlog/spdlog.h>
 #include <jni.h>
 
-#include "xr/openxr/wrapper/presentation/presentation.h"
+#include "xr/openxr/presentation/presentation.h"
 #include "xr/openxr/platform/android_platform.h"
 #include "xr/openxr/graphics_context/graphics_api_vulkan.h"
 #include "xr/openxr/wrapper/session/session.h"
 #include "xr/openxr/platform/events_manager.h"
 #include "xr/openxr/input_manager/input_manager.h"
+#include "xr/openxr/space_manager/space_manager.h"
 #include "platform/file_loader/android_file_loader.h"
 #include "common/model_loader/tiny_gltf_loader/tiny_gltf_loader.h"
 #include "platform/window/window_android.h"
@@ -110,7 +111,7 @@ void android_main(struct android_app *app) {
       return !sessionEventManager.isSessionRunning() && !appState.resumed && !window.shouldClose();
     });
 
-    std::unique_ptr<xr::openxr::Presentation> presentation = xr::openxr::Presentation::create(system, core, session, sessionEventManager, *graphicsContext);
+    std::unique_ptr<xr::openxr::Presentation> presentation = xr::openxr::Presentation::create(system, core, session, *graphicsContext);
 
     engine::InputManager inputManager;
     xr::openxr::InputManager inputManagerXr(core, sessionEventManager, fileLoader);
@@ -124,9 +125,17 @@ void android_main(struct android_app *app) {
     // Eye gaze: no hand
     xr::Action<xr::Pose> gaze = inputManagerXr.createAction<xr::Pose>(actionSet, "gaze", "Eye gaze", {
         {"eye_gaze_interaction", {{"gaze_pose"}}}});
+    inputManagerXr.attachActionSetsToSession();
+    inputManagerXr.activateActionSet(actionSet);
     inputManager.setXrInputManager(inputManagerXr);
+
+    xr::openxr::SpaceManager spaceManager(core, session);
+    constexpr xr::Pose identity{.position = {0.0f, 0.0f, 0.0f}, .orientation = {0.0f, 0.0f, 0.0f, 1.0f}};
+    auto gazeSpace = spaceManager.createActionSpace(gaze.getRef(), identity);
+    auto baseSpace = spaceManager.createReferenceSpace(xr::ReferenceSpaceType::LOCAL, identity);
+
     std::unique_ptr<graphics::RenderingContext> renderingContext = graphicsContext->createRenderingContext(system, presentation->getPresentationGraphicsCommunicationLayer());
-    engine::FrameComposerXr frameComposer(*presentation);
+    engine::FrameComposerXr frameComposer(*presentation, presentation->getPresentationGraphicsCommunicationLayer(), inputManager, gaze, gazeSpace, baseSpace);
     engine::Simulation simulation(window, sessionEventManager, *renderingContext, *presentation, frameComposer, inputManager);
     simulation.run();
   } catch (const std::exception &ex) {
